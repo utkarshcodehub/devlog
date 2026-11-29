@@ -5,7 +5,6 @@ from groq import Groq
 from supabase import create_client
 import os, json
 from dotenv import load_dotenv
-import jwt as pyjwt
 
 load_dotenv()
 
@@ -37,16 +36,22 @@ class SaveEntryRequest(BaseModel):
 
 # ── Auth helper ──
 
-def get_user_id(authorization: str = Header(...)) -> str:
-    token = authorization.replace("Bearer ", "")
+def get_user_id(authorization: str | None = Header(None)) -> str:
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Authorization token required")
+    scheme, separator, token = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer" or not token.strip():
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+
     try:
-        decoded = pyjwt.decode(token, options={"verify_signature": False})
-        user_id = decoded.get("sub")
-        if not user_id:
-            raise HTTPException(status_code=401, detail="No user ID in token")
-        return user_id
-    except pyjwt.DecodeError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        user_response = supabase.auth.get_user(token.strip())
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired token") from exc
+
+    user_id = user_response.user.id if user_response.user else None
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return user_id
 
 # ── Routes ──
 

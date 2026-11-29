@@ -23,6 +23,7 @@ Every entry lives on your public profile at `/u/username`, can be embedded on an
 - **RSS feed** — valid RSS XML at `/rss/username`, subscribable in any reader
 - **Dashboard CRUD** — edit, delete, draft/publish toggle on all entries
 - **Auth** — email/password signup via Supabase Auth
+- **API token verification** — protected backend routes validate Supabase bearer tokens before trusting user identity; entry reads are scoped to that user
 
 ---
 
